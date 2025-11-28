@@ -1,0 +1,109 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+    <!-- Market Overview -->
+    <div class="col-span-1 md:col-span-2 lg:col-span-3">
+        <h2 class="text-2xl font-bold mb-4">Market Assets</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="assets-grid">
+            <!-- Asset Cards injected here -->
+        </div>
+    </div>
+</div>
+
+<!-- Trade Modal -->
+<div id="trade-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex justify-center items-center">
+    <div class="bg-white p-6 rounded shadow-lg w-96">
+        <h3 id="modal-title" class="text-xl font-bold mb-4">Trade</h3>
+        <p class="mb-2">Price: <span id="modal-price" class="font-bold"></span> <span id="modal-currency"></span></p>
+        <p class="mb-2 text-sm text-gray-600">You own: <span id="modal-owned"></span></p>
+
+        <label class="block mb-2">Quantity:</label>
+        <input type="number" id="trade-qty" class="w-full border p-2 rounded mb-4" placeholder="Amount">
+
+        <div class="flex justify-between space-x-2">
+            <button onclick="executeTrade('buy')" class="bg-green-500 text-white w-1/2 py-2 rounded hover:bg-green-600">Buy</button>
+            <button onclick="executeTrade('sell')" class="bg-red-500 text-white w-1/2 py-2 rounded hover:bg-red-600">Sell</button>
+        </div>
+        <button onclick="closeModal()" class="mt-4 text-gray-500 w-full text-center hover:underline">Cancel</button>
+    </div>
+</div>
+
+<script>
+    let currentAssets = [];
+    let selectedAsset = null;
+
+    $(document).on('statusUpdate', function(e, data) {
+        currentAssets = data.assets;
+        renderAssets(data.assets, data.usdt_rate);
+    });
+
+    function renderAssets(assets, usdtRate) {
+        const container = $('#assets-grid');
+        container.empty();
+
+        assets.forEach(asset => {
+            const currency = asset.type === 'stock' ? 'USD' : 'USDT';
+            const price = asset.price.toFixed(2);
+            // Rough 24h approximation logic not implemented fully in backend yet, so just show price.
+
+            const card = `
+                <div class="bg-white p-4 rounded shadow hover:shadow-lg transition cursor-pointer" onclick="openTrade('${asset.symbol}')">
+                    <div class="flex justify-between items-center mb-2">
+                        <h3 class="font-bold text-lg">${asset.symbol}</h3>
+                        <span class="text-xs px-2 py-1 rounded ${asset.type === 'stock' ? 'bg-blue-100 text-blue-800' : 'bg-purple-100 text-purple-800'} uppercase">${asset.type}</span>
+                    </div>
+                    <p class="text-gray-600 text-sm">${asset.name}</p>
+                    <p class="text-2xl font-bold mt-2">${price} <span class="text-sm font-normal text-gray-500">${currency}</span></p>
+                    ${asset.type === 'crypto' ? `<p class="text-xs text-gray-400">≈ $${(asset.price * usdtRate).toFixed(2)} USD</p>` : ''}
+                </div>
+            `;
+            container.append(card);
+        });
+    }
+
+    function openTrade(symbol) {
+        selectedAsset = currentAssets.find(a => a.symbol === symbol);
+        if (!selectedAsset) return;
+
+        $('#modal-title').text(`Trade ${selectedAsset.symbol}`);
+        $('#modal-price').text(selectedAsset.price.toFixed(2));
+        $('#modal-currency').text(selectedAsset.type === 'stock' ? 'USD' : 'USDT');
+        $('#modal-owned').text(selectedAsset.owned.toFixed(4));
+        $('#trade-qty').val('');
+        $('#trade-modal').removeClass('hidden');
+    }
+
+    function closeModal() {
+        $('#trade-modal').addClass('hidden');
+        selectedAsset = null;
+    }
+
+    function executeTrade(action) {
+        const qty = parseFloat($('#trade-qty').val());
+        if (!qty || qty <= 0) {
+            alert("Please enter a valid quantity");
+            return;
+        }
+
+        $.ajax({
+            url: '/api/trade',
+            type: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({
+                symbol: selectedAsset.symbol,
+                action: action,
+                quantity: qty
+            }),
+            success: function(res) {
+                alert('Trade Successful!');
+                closeModal();
+                updateStatus(); // Immediate refresh
+            },
+            error: function(xhr) {
+                alert('Error: ' + xhr.responseJSON.error);
+            }
+        });
+    }
+</script>
+{% endblock %}

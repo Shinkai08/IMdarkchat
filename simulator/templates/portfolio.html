@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+    <h2 class="text-3xl font-bold mb-6">Your Portfolio</h2>
+
+    <div class="bg-white p-6 rounded shadow mb-6">
+        <h3 class="text-xl font-bold mb-4">Summary</h3>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+            <div>
+                <p class="text-gray-500 text-sm">Net Worth (USD)</p>
+                <p class="text-2xl font-bold text-green-600" id="pf-networth">Loading...</p>
+            </div>
+            <div>
+                <p class="text-gray-500 text-sm">Cash (USD)</p>
+                <p class="text-xl font-semibold" id="pf-usd">Loading...</p>
+            </div>
+            <div>
+                <p class="text-gray-500 text-sm">Cash (USDT)</p>
+                <p class="text-xl font-semibold" id="pf-usdt">Loading...</p>
+            </div>
+            <div>
+                <p class="text-gray-500 text-sm">Debt</p>
+                <p class="text-xl font-semibold text-red-500" id="pf-debt">Loading...</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="bg-white p-6 rounded shadow">
+        <h3 class="text-xl font-bold mb-4">Holdings</h3>
+        <table class="w-full text-left border-collapse">
+            <thead>
+                <tr class="border-b">
+                    <th class="p-2">Asset</th>
+                    <th class="p-2">Quantity</th>
+                    <th class="p-2">Current Price</th>
+                    <th class="p-2">Value (USD)</th>
+                </tr>
+            </thead>
+            <tbody id="holdings-table">
+                <!-- Rows injected here -->
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    $(document).on('statusUpdate', function(e, data) {
+        $('#pf-networth').text('$' + data.user.net_worth.toFixed(2));
+        $('#pf-usd').text('$' + data.user.balance_usd.toFixed(2));
+        $('#pf-usdt').text(data.user.balance_usdt.toFixed(2));
+        const totalDebt = data.user.loan + data.user.interest;
+        $('#pf-debt').text('$' + totalDebt.toFixed(2));
+
+        const tbody = $('#holdings-table');
+        tbody.empty();
+
+        data.assets.forEach(asset => {
+            if (asset.owned > 0) {
+                let valueUSD = asset.owned * asset.price;
+                if (asset.type === 'crypto') {
+                    valueUSD *= data.usdt_rate;
+                }
+
+                const row = `
+                    <tr class="border-b hover:bg-gray-50">
+                        <td class="p-2 font-bold">${asset.symbol}</td>
+                        <td class="p-2">${asset.owned.toFixed(4)}</td>
+                        <td class="p-2">${asset.price.toFixed(2)} ${asset.type === 'stock' ? 'USD' : 'USDT'}</td>
+                        <td class="p-2">$${valueUSD.toFixed(2)}</td>
+                    </tr>
+                `;
+                tbody.append(row);
+            }
+        });
+
+        if (tbody.children().length === 0) {
+            tbody.append('<tr><td colspan="4" class="p-4 text-center text-gray-500">No assets owned.</td></tr>');
+        }
+    });
+</script>
+{% endblock %}
