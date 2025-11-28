@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto">
+    <h2 class="text-3xl font-bold mb-6">Bank & Loans</h2>
+
+    <div class="bg-white p-6 rounded shadow mb-6">
+        <h3 class="text-xl font-bold mb-4">Loan Status</h3>
+        <div class="mb-4">
+            <p class="text-gray-600">Outstanding Principal</p>
+            <p class="text-2xl font-bold" id="bank-principal">$0.00</p>
+        </div>
+        <div class="mb-6">
+            <p class="text-gray-600">Accrued Interest</p>
+            <p class="text-2xl font-bold text-red-500" id="bank-interest">$0.00</p>
+            <p class="text-sm text-gray-400">Interest Rate: 0.5% / Game Day</p>
+        </div>
+
+        <div class="border-t pt-4">
+            <h4 class="font-bold mb-2">Actions</h4>
+            <div class="grid grid-cols-2 gap-4">
+                <div class="bg-gray-50 p-4 rounded">
+                    <h5 class="font-bold mb-2 text-green-700">Borrow Money</h5>
+                    <input type="number" id="borrow-amount" class="w-full border p-2 rounded mb-2" placeholder="Amount USD">
+                    <button onclick="bankAction('borrow')" class="bg-green-600 text-white w-full py-2 rounded hover:bg-green-700">Borrow</button>
+                </div>
+
+                <div class="bg-gray-50 p-4 rounded">
+                    <h5 class="font-bold mb-2 text-blue-700">Repay Loan</h5>
+                    <input type="number" id="repay-amount" class="w-full border p-2 rounded mb-2" placeholder="Amount USD">
+                    <button onclick="bankAction('repay')" class="bg-blue-600 text-white w-full py-2 rounded hover:bg-blue-700">Repay</button>
+                    <button onclick="repayAll()" class="mt-2 text-xs text-blue-500 underline w-full text-center">Repay Max</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentLoan = 0;
+    let currentInterest = 0;
+
+    $(document).on('statusUpdate', function(e, data) {
+        currentLoan = data.user.loan;
+        currentInterest = data.user.interest;
+
+        $('#bank-principal').text('$' + currentLoan.toFixed(2));
+        $('#bank-interest').text('$' + currentInterest.toFixed(2));
+    });
+
+    function bankAction(action) {
+        const inputId = action === 'borrow' ? '#borrow-amount' : '#repay-amount';
+        const amount = parseFloat($(inputId).val());
+
+        if (!amount || amount <= 0) {
+            alert("Enter valid amount");
+            return;
+        }
+
+        $.ajax({
+            url: '/api/loan',
+            type: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({ action: action, amount: amount }),
+            success: function() {
+                alert(action === 'borrow' ? 'Loan taken!' : 'Repayment successful!');
+                $(inputId).val('');
+                updateStatus();
+            },
+            error: function(xhr) {
+                alert('Error: ' + xhr.responseJSON.error);
+            }
+        });
+    }
+
+    function repayAll() {
+        const total = currentLoan + currentInterest;
+        $('#repay-amount').val(total.toFixed(2));
+    }
+</script>
+{% endblock %}

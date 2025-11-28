@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Market Simulator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+</head>
+<body class="bg-gray-100 font-sans text-gray-900">
+
+    <nav class="bg-blue-600 text-white p-4 shadow-md">
+        <div class="container mx-auto flex justify-between items-center">
+            <a href="/" class="text-xl font-bold">💰 Market Sim</a>
+            <div class="space-x-4">
+                <a href="/" class="hover:text-gray-200">Market</a>
+                <a href="/portfolio" class="hover:text-gray-200">Portfolio</a>
+                <a href="/bank" class="hover:text-gray-200">Bank</a>
+                <a href="/exchange" class="hover:text-gray-200">Exchange</a>
+            </div>
+            <div id="status-bar" class="text-sm">
+                <span id="game-time" class="mr-3">Time: --:--</span>
+                <span class="mr-3">USD: $<span id="bal-usd">0.00</span></span>
+                <span>USDT: <span id="bal-usdt">0.00</span></span>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mx-auto p-6">
+        {% block content %}{% endblock %}
+    </div>
+
+    <script>
+        function updateStatus() {
+            $.get('/api/status', function(data) {
+                $('#game-time').text('Time: ' + data.game_time);
+                $('#bal-usd').text(data.user.balance_usd.toFixed(2));
+                $('#bal-usdt').text(data.user.balance_usdt.toFixed(2));
+
+                // Also trigger custom update event for specific pages
+                $(document).trigger('statusUpdate', [data]);
+            });
+        }
+
+        setInterval(updateStatus, 1000);
+        updateStatus();
+    </script>
+</body>
+</html>

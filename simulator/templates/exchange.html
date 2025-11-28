@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto">
+    <h2 class="text-3xl font-bold mb-6">Currency Exchange</h2>
+
+    <div class="bg-white p-6 rounded shadow mb-6">
+        <div class="flex justify-between items-center mb-6">
+            <div>
+                <p class="text-sm text-gray-500">Current Rate</p>
+                <p class="text-xl font-bold">1 USDT = <span id="ex-rate">1.00</span> USD</p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+            <!-- Buy USDT -->
+            <div class="border p-4 rounded bg-gray-50">
+                <h3 class="font-bold mb-2 text-green-700">Buy USDT (with USD)</h3>
+                <p class="text-sm text-gray-500 mb-2">Balance: $<span class="ex-usd-bal">0.00</span></p>
+                <input type="number" id="usd-in" class="w-full border p-2 rounded mb-2" placeholder="USD Amount">
+                <p class="text-xs text-gray-400 mb-2">You get ≈ <span id="usdt-out-est">0.00</span> USDT</p>
+                <button onclick="exchange('usd_to_usdt')" class="w-full bg-green-600 text-white py-2 rounded hover:bg-green-700">Buy USDT</button>
+            </div>
+
+            <!-- Sell USDT -->
+            <div class="border p-4 rounded bg-gray-50">
+                <h3 class="font-bold mb-2 text-blue-700">Sell USDT (for USD)</h3>
+                <p class="text-sm text-gray-500 mb-2">Balance: <span class="ex-usdt-bal">0.00</span> USDT</p>
+                <input type="number" id="usdt-in" class="w-full border p-2 rounded mb-2" placeholder="USDT Amount">
+                <p class="text-xs text-gray-400 mb-2">You get ≈ $<span id="usd-out-est">0.00</span> USD</p>
+                <button onclick="exchange('usdt_to_usd')" class="w-full bg-blue-600 text-white py-2 rounded hover:bg-blue-700">Sell USDT</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentRate = 1.0;
+
+    $(document).on('statusUpdate', function(e, data) {
+        currentRate = data.usdt_rate;
+        $('#ex-rate').text(currentRate.toFixed(4));
+        $('.ex-usd-bal').text(data.user.balance_usd.toFixed(2));
+        $('.ex-usdt-bal').text(data.user.balance_usdt.toFixed(2));
+
+        updateEstimates();
+    });
+
+    $('#usd-in').on('input', updateEstimates);
+    $('#usdt-in').on('input', updateEstimates);
+
+    function updateEstimates() {
+        const usdIn = parseFloat($('#usd-in').val()) || 0;
+        const usdtIn = parseFloat($('#usdt-in').val()) || 0;
+
+        $('#usdt-out-est').text((usdIn / currentRate).toFixed(4));
+        $('#usd-out-est').text((usdtIn * currentRate).toFixed(2));
+    }
+
+    function exchange(direction) {
+        const inputId = direction === 'usd_to_usdt' ? '#usd-in' : '#usdt-in';
+        const amount = parseFloat($(inputId).val());
+
+        if (!amount || amount <= 0) {
+            alert("Invalid amount");
+            return;
+        }
+
+        $.ajax({
+            url: '/api/exchange',
+            type: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({ direction: direction, amount: amount }),
+            success: function() {
+                alert('Exchange Successful!');
+                $(inputId).val('');
+                updateStatus();
+            },
+            error: function(xhr) {
+                alert('Error: ' + xhr.responseJSON.error);
+            }
+        });
+    }
+</script>
+{% endblock %}
