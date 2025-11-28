@@ -1,0 +1,114 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+    <!-- Market Overview -->
+    <div class="col-span-1 md:col-span-2 lg:col-span-3">
+        <h2 class="text-4xl text-white mb-6 uppercase" style="text-shadow: 4px 4px #000;">Market Assets</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6" id="assets-grid">
+            <!-- Asset Cards injected here -->
+        </div>
+    </div>
+</div>
+
+<!-- Trade Modal -->
+<div id="trade-modal" class="fixed inset-0 bg-black bg-opacity-80 hidden flex justify-center items-center backdrop-blur-sm">
+    <div class="pixel-card bg-gray-100 p-6 w-96 relative">
+        <button onclick="closeModal()" class="absolute top-2 right-2 text-2xl font-bold hover:text-red-600">X</button>
+
+        <h3 id="modal-title" class="text-3xl font-bold mb-6 text-center border-b-4 border-black pb-2">TRADE</h3>
+
+        <div class="mb-4 text-xl">
+            <p>PRICE: <span id="modal-price" class="font-bold text-blue-800"></span> <span id="modal-currency"></span></p>
+            <p>OWNED: <span id="modal-owned" class="font-bold text-green-800"></span></p>
+        </div>
+
+        <label class="block mb-2 text-lg">QUANTITY:</label>
+        <input type="number" id="trade-qty" class="w-full p-2 mb-6 pixel-input text-xl font-mono" placeholder="0">
+
+        <div class="flex justify-between space-x-4">
+            <button onclick="executeTrade('buy')" class="flex-1 py-3 bg-green-500 text-white font-bold text-xl pixel-btn hover:bg-green-400">BUY</button>
+            <button onclick="executeTrade('sell')" class="flex-1 py-3 bg-red-500 text-white font-bold text-xl pixel-btn hover:bg-red-400">SELL</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentAssets = [];
+    let selectedAsset = null;
+
+    $(document).on('statusUpdate', function(e, data) {
+        currentAssets = data.assets;
+        renderAssets(data.assets, data.usdt_rate);
+    });
+
+    function renderAssets(assets, usdtRate) {
+        const container = $('#assets-grid');
+        container.empty();
+
+        assets.forEach(asset => {
+            const currency = asset.type === 'stock' ? 'USD' : 'USDT';
+            const price = asset.price.toFixed(2);
+            const typeColor = asset.type === 'stock' ? 'text-blue-700' : 'text-purple-700';
+            const bgClass = asset.type === 'stock' ? 'bg-blue-50' : 'bg-purple-50';
+
+            const card = `
+                <div class="pixel-card ${bgClass} p-4 cursor-pointer transform hover:-translate-y-1 transition-transform" onclick="openTrade('${asset.symbol}')">
+                    <div class="flex justify-between items-center mb-4 border-b-2 border-black pb-2">
+                        <h3 class="font-bold text-2xl">${asset.symbol}</h3>
+                        <span class="text-sm px-2 py-1 border-2 border-black bg-white ${typeColor} font-bold">${asset.type.toUpperCase()}</span>
+                    </div>
+                    <p class="text-gray-600 truncate">${asset.name}</p>
+                    <p class="text-3xl font-bold mt-2 text-gray-900">${price} <span class="text-lg text-gray-500">${currency}</span></p>
+                    ${asset.type === 'crypto' ? `<p class="text-sm text-gray-500 mt-1">≈ $${(asset.price * usdtRate).toFixed(2)} USD</p>` : ''}
+                </div>
+            `;
+            container.append(card);
+        });
+    }
+
+    function openTrade(symbol) {
+        selectedAsset = currentAssets.find(a => a.symbol === symbol);
+        if (!selectedAsset) return;
+
+        $('#modal-title').text(`TRADE ${selectedAsset.symbol}`);
+        $('#modal-price').text(selectedAsset.price.toFixed(2));
+        $('#modal-currency').text(selectedAsset.type === 'stock' ? 'USD' : 'USDT');
+        $('#modal-owned').text(selectedAsset.owned.toFixed(4));
+        $('#trade-qty').val('');
+        $('#trade-modal').removeClass('hidden');
+    }
+
+    function closeModal() {
+        $('#trade-modal').addClass('hidden');
+        selectedAsset = null;
+    }
+
+    function executeTrade(action) {
+        const qty = parseFloat($('#trade-qty').val());
+        if (!qty || qty <= 0) {
+            alert("ENTER VALID QTY");
+            return;
+        }
+
+        $.ajax({
+            url: '/api/trade',
+            type: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({
+                symbol: selectedAsset.symbol,
+                action: action,
+                quantity: qty
+            }),
+            success: function(res) {
+                alert('TRADE SUCCESS!');
+                closeModal();
+                updateStatus();
+            },
+            error: function(xhr) {
+                alert('ERROR: ' + xhr.responseJSON.error);
+            }
+        });
+    }
+</script>
+{% endblock %}

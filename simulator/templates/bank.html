@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto">
+    <h2 class="text-4xl text-white mb-8 uppercase" style="text-shadow: 4px 4px #000;">Bank & Loans</h2>
+
+    <div class="pixel-card bg-white p-8">
+        <h3 class="text-3xl font-bold mb-6 border-b-4 border-black pb-2 text-center">LOAN STATUS</h3>
+
+        <div class="flex justify-between mb-4 text-xl">
+            <span class="text-gray-600">PRINCIPAL:</span>
+            <span class="font-bold" id="bank-principal">$0.00</span>
+        </div>
+        <div class="flex justify-between mb-8 text-xl">
+            <span class="text-gray-600">INTEREST:</span>
+            <span class="font-bold text-red-600" id="bank-interest">$0.00</span>
+        </div>
+        <div class="text-center mb-8 text-gray-500 text-sm">
+            <p>STANDARD RATE: 0.5% / DAY</p>
+            <p>SHARK RATE: 5.0% / DAY</p>
+        </div>
+
+        <div class="border-t-4 border-black pt-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <!-- Borrow -->
+                <div class="bg-green-50 border-2 border-black p-4">
+                    <h5 class="font-bold mb-4 text-green-800 text-xl text-center">BORROW</h5>
+                    <input type="number" id="borrow-amount" class="w-full mb-4 p-2 pixel-input text-lg" placeholder="Amount USD">
+                    <button onclick="bankAction('borrow')" class="w-full py-3 bg-green-600 hover:bg-green-500 text-white font-bold pixel-btn text-xl">GET CASH</button>
+                </div>
+
+                <!-- Repay -->
+                <div class="bg-blue-50 border-2 border-black p-4">
+                    <h5 class="font-bold mb-4 text-blue-800 text-xl text-center">REPAY</h5>
+                    <input type="number" id="repay-amount" class="w-full mb-4 p-2 pixel-input text-lg" placeholder="Amount USD">
+                    <button onclick="bankAction('repay')" class="w-full py-3 bg-blue-600 hover:bg-blue-500 text-white font-bold pixel-btn text-xl">PAY BACK</button>
+                    <div class="text-center mt-2">
+                        <button onclick="repayAll()" class="text-sm text-blue-600 underline hover:text-blue-800 font-bold">MAX</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentLoan = 0;
+    let currentInterest = 0;
+
+    $(document).on('statusUpdate', function(e, data) {
+        currentLoan = data.user.loan;
+        currentInterest = data.user.interest;
+
+        $('#bank-principal').text('$' + currentLoan.toFixed(2));
+        $('#bank-interest').text('$' + currentInterest.toFixed(2));
+    });
+
+    function bankAction(action) {
+        const inputId = action === 'borrow' ? '#borrow-amount' : '#repay-amount';
+        const amount = parseFloat($(inputId).val());
+
+        if (!amount || amount <= 0) {
+            alert("ENTER VALID AMOUNT");
+            return;
+        }
+
+        $.ajax({
+            url: '/api/loan',
+            type: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({ action: action, amount: amount }),
+            success: function() {
+                alert(action === 'borrow' ? 'CASH RECEIVED!' : 'PAYMENT ACCEPTED!');
+                $(inputId).val('');
+                updateStatus();
+            },
+            error: function(xhr) {
+                alert('ERROR: ' + xhr.responseJSON.error);
+            }
+        });
+    }
+
+    function repayAll() {
+        const total = currentLoan + currentInterest;
+        $('#repay-amount').val(total.toFixed(2));
+    }
+</script>
+{% endblock %}

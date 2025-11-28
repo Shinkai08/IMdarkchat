@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto">
+    <h2 class="text-4xl text-white mb-8 uppercase" style="text-shadow: 4px 4px #000;">Leaderboard</h2>
+
+    <div class="pixel-card bg-white p-6">
+        <table class="w-full text-left border-collapse border-4 border-black">
+            <thead>
+                <tr class="bg-gray-800 text-white border-b-4 border-black">
+                    <th class="p-4 border-r-2 border-white">RANK</th>
+                    <th class="p-4 border-r-2 border-white">PLAYER</th>
+                    <th class="p-4 border-r-2 border-white">TYPE</th>
+                    <th class="p-4 border-r-2 border-white">NET WORTH</th>
+                    <th class="p-4">STATUS</th>
+                </tr>
+            </thead>
+            <tbody id="leaderboard-body" class="font-mono text-lg">
+                <!-- Rows injected here -->
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    function loadLeaderboard() {
+        $.get('/api/leaderboard', function(data) {
+            const tbody = $('#leaderboard-body');
+            tbody.empty();
+
+            data.forEach((player, index) => {
+                let statusColor = 'text-green-600';
+                if (player.status.includes('Bankrupt')) statusColor = 'text-red-600 font-bold';
+                if (player.status.includes('High Risk')) statusColor = 'text-orange-600 font-bold';
+
+                let rowClass = 'hover:bg-gray-100 border-b-2 border-black';
+                let rankDisplay = `#${index + 1}`;
+
+                if (index === 0) {
+                    rowClass = 'bg-yellow-100 border-b-4 border-black font-bold';
+                    rankDisplay = '👑 #1';
+                }
+
+                if (player.is_me) {
+                    rowClass += ' bg-blue-50';
+                }
+
+                const row = `
+                    <tr class="${rowClass}">
+                        <td class="p-4 border-r-2 border-black">${rankDisplay}</td>
+                        <td class="p-4 border-r-2 border-black">${player.username} ${player.is_me ? '<span class="text-xs bg-blue-600 text-white px-1">YOU</span>' : ''}</td>
+                        <td class="p-4 border-r-2 border-black">
+                            ${player.is_bot ? `<span class="bg-gray-800 text-white text-xs px-2 py-1 pixel-btn">${player.strategy.toUpperCase()}</span>` : '<span class="bg-blue-600 text-white text-xs px-2 py-1 pixel-btn">HUMAN</span>'}
+                        </td>
+                        <td class="p-4 border-r-2 border-black font-bold">$${player.net_worth.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                        <td class="p-4 ${statusColor} uppercase text-sm">${player.status}</td>
+                    </tr>
+                `;
+                tbody.append(row);
+            });
+        });
+    }
+
+    loadLeaderboard();
+    setInterval(loadLeaderboard, 5000); // Update every 5s
+</script>
+{% endblock %}

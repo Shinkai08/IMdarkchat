@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+    <h2 class="text-4xl text-white mb-8 uppercase" style="text-shadow: 4px 4px #000;">Exchange</h2>
+
+    <div class="pixel-card bg-white p-8">
+        <div class="flex justify-between items-center mb-8 border-b-4 border-black pb-4">
+            <div>
+                <p class="text-gray-500 text-sm">RATE</p>
+                <p class="text-3xl font-bold">1 USDT = <span id="ex-rate" class="text-blue-600">1.00</span> USD</p>
+            </div>
+            <div class="text-right">
+                <p class="text-xs text-gray-400">FEES: 0%</p>
+                <p class="text-xs text-gray-400">INSTANT</p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
+            <!-- Buy USDT -->
+            <div class="border-4 border-black p-6 bg-green-50 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]">
+                <h3 class="font-bold mb-4 text-green-800 text-2xl text-center border-b-2 border-green-200 pb-2">BUY USDT</h3>
+                <p class="text-sm text-gray-600 mb-2 font-bold">BAL: $<span class="ex-usd-bal">0.00</span></p>
+
+                <div class="mb-4">
+                    <label class="block text-xs font-bold mb-1">SPEND USD</label>
+                    <input type="number" id="usd-in" class="w-full p-2 pixel-input text-lg" placeholder="0.00">
+                </div>
+
+                <p class="text-sm text-right mb-4 text-gray-500">GET ≈ <span id="usdt-out-est" class="font-bold text-black">0.00</span> USDT</p>
+                <button onclick="exchange('usd_to_usdt')" class="w-full bg-green-600 text-white py-3 font-bold pixel-btn text-xl hover:bg-green-500">SWAP</button>
+            </div>
+
+            <!-- Sell USDT -->
+            <div class="border-4 border-black p-6 bg-blue-50 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]">
+                <h3 class="font-bold mb-4 text-blue-800 text-2xl text-center border-b-2 border-blue-200 pb-2">SELL USDT</h3>
+                <p class="text-sm text-gray-600 mb-2 font-bold">BAL: <span class="ex-usdt-bal">0.00</span> USDT</p>
+
+                <div class="mb-4">
+                    <label class="block text-xs font-bold mb-1">SPEND USDT</label>
+                    <input type="number" id="usdt-in" class="w-full p-2 pixel-input text-lg" placeholder="0.00">
+                </div>
+
+                <p class="text-sm text-right mb-4 text-gray-500">GET ≈ $<span id="usd-out-est" class="font-bold text-black">0.00</span> USD</p>
+                <button onclick="exchange('usdt_to_usd')" class="w-full bg-blue-600 text-white py-3 font-bold pixel-btn text-xl hover:bg-blue-500">SWAP</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentRate = 1.0;
+
+    $(document).on('statusUpdate', function(e, data) {
+        currentRate = data.usdt_rate;
+        $('#ex-rate').text(currentRate.toFixed(4));
+        $('.ex-usd-bal').text(data.user.balance_usd.toFixed(2));
+        $('.ex-usdt-bal').text(data.user.balance_usdt.toFixed(2));
+
+        updateEstimates();
+    });
+
+    $('#usd-in').on('input', updateEstimates);
+    $('#usdt-in').on('input', updateEstimates);
+
+    function updateEstimates() {
+        const usdIn = parseFloat($('#usd-in').val()) || 0;
+        const usdtIn = parseFloat($('#usdt-in').val()) || 0;
+
+        $('#usdt-out-est').text((usdIn / currentRate).toFixed(4));
+        $('#usd-out-est').text((usdtIn * currentRate).toFixed(2));
+    }
+
+    function exchange(direction) {
+        const inputId = direction === 'usd_to_usdt' ? '#usd-in' : '#usdt-in';
+        const amount = parseFloat($(inputId).val());
+
+        if (!amount || amount <= 0) {
+            alert("INVALID AMOUNT");
+            return;
+        }
+
+        $.ajax({
+            url: '/api/exchange',
+            type: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({ direction: direction, amount: amount }),
+            success: function() {
+                alert('SWAP COMPLETE!');
+                $(inputId).val('');
+                updateStatus();
+            },
+            error: function(xhr) {
+                alert('ERROR: ' + xhr.responseJSON.error);
+            }
+        });
+    }
+</script>
+{% endblock %}

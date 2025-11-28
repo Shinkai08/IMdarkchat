@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Market Simulator 8-BIT</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'VT323', monospace;
+            font-size: 1.25rem; /* Larger base size for pixel font */
+            image-rendering: pixelated;
+        }
+        /* Retro Scrollbar */
+        ::-webkit-scrollbar {
+            width: 12px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #2d3748;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #4a5568;
+            border: 2px solid #2d3748;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #718096;
+        }
+
+        .pixel-card {
+            background-color: #f7fafc;
+            border: 4px solid #000;
+            box-shadow: 8px 8px 0px 0px #000;
+        }
+
+        .pixel-btn {
+            border: 2px solid #000;
+            box-shadow: 4px 4px 0px 0px #000;
+            transition: all 0.1s;
+        }
+        .pixel-btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: 2px 2px 0px 0px #000;
+        }
+
+        .pixel-input {
+            border: 2px solid #000;
+            background-color: #fff;
+            box-shadow: inset 4px 4px 0px 0px #e2e8f0;
+            outline: none;
+        }
+        .pixel-input:focus {
+            background-color: #ebf8ff;
+        }
+    </style>
+</head>
+<body class="bg-indigo-900 text-gray-900 min-h-screen">
+
+    <nav class="bg-gray-800 text-white p-4 border-b-4 border-black mb-8">
+        <div class="container mx-auto flex flex-col md:flex-row justify-between items-center">
+            <a href="/" class="text-3xl text-yellow-400 uppercase tracking-widest mb-4 md:mb-0 hover:text-yellow-200" style="text-shadow: 2px 2px #000;">
+                👾 Market Sim
+            </a>
+
+            <div class="space-x-1 mb-4 md:mb-0">
+                <a href="/" class="inline-block px-4 py-2 bg-blue-600 border-2 border-black hover:bg-blue-500 text-white shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-y-1 active:shadow-none">Market</a>
+                <a href="/portfolio" class="inline-block px-4 py-2 bg-purple-600 border-2 border-black hover:bg-purple-500 text-white shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-y-1 active:shadow-none">Portfolio</a>
+                <a href="/bank" class="inline-block px-4 py-2 bg-green-600 border-2 border-black hover:bg-green-500 text-white shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-y-1 active:shadow-none">Bank</a>
+                <a href="/exchange" class="inline-block px-4 py-2 bg-orange-600 border-2 border-black hover:bg-orange-500 text-white shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-y-1 active:shadow-none">Exchange</a>
+                <a href="/leaderboard" class="inline-block px-4 py-2 bg-yellow-500 border-2 border-black hover:bg-yellow-400 text-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-y-1 active:shadow-none">Top Rank</a>
+            </div>
+        </div>
+
+        <div class="container mx-auto mt-4 pt-2 border-t-2 border-gray-600 flex justify-between text-xl font-mono text-green-400">
+            <span id="game-time">TIME: --:--</span>
+            <div>
+                <span class="mr-4">USD: $<span id="bal-usd">0.00</span></span>
+                <span>USDT: <span id="bal-usdt">0.00</span></span>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mx-auto p-4">
+        {% block content %}{% endblock %}
+    </div>
+
+    <script>
+        function updateStatus() {
+            $.get('/api/status', function(data) {
+                $('#game-time').text('TIME: ' + data.game_time.split(' ')[1]); // Just Show HH:MM
+                $('#bal-usd').text(data.user.balance_usd.toFixed(2));
+                $('#bal-usdt').text(data.user.balance_usdt.toFixed(2));
+
+                $(document).trigger('statusUpdate', [data]);
+            });
+        }
+
+        setInterval(updateStatus, 1000);
+        updateStatus();
+    </script>
+</body>
+</html>

@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto">
+    <h2 class="text-4xl text-white mb-8 uppercase" style="text-shadow: 4px 4px #000;">Your Portfolio</h2>
+
+    <div class="pixel-card bg-white p-6 mb-8">
+        <h3 class="text-2xl font-bold mb-4 border-b-4 border-black pb-2">SUMMARY</h3>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
+            <div class="border-2 border-black p-4 bg-gray-50">
+                <p class="text-gray-500 mb-2">NET WORTH</p>
+                <p class="text-3xl font-bold text-green-600" id="pf-networth">...</p>
+            </div>
+            <div class="border-2 border-black p-4 bg-gray-50">
+                <p class="text-gray-500 mb-2">CASH (USD)</p>
+                <p class="text-2xl font-bold" id="pf-usd">...</p>
+            </div>
+            <div class="border-2 border-black p-4 bg-gray-50">
+                <p class="text-gray-500 mb-2">CASH (USDT)</p>
+                <p class="text-2xl font-bold" id="pf-usdt">...</p>
+            </div>
+            <div class="border-2 border-black p-4 bg-gray-50">
+                <p class="text-gray-500 mb-2">DEBT</p>
+                <p class="text-2xl font-bold text-red-600" id="pf-debt">...</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="pixel-card bg-white p-6">
+        <h3 class="text-2xl font-bold mb-4 border-b-4 border-black pb-2">HOLDINGS</h3>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse border-2 border-black">
+                <thead>
+                    <tr class="bg-gray-200 border-b-4 border-black">
+                        <th class="p-4 border-r-2 border-black">ASSET</th>
+                        <th class="p-4 border-r-2 border-black">QTY</th>
+                        <th class="p-4 border-r-2 border-black">PRICE</th>
+                        <th class="p-4">VALUE (USD)</th>
+                    </tr>
+                </thead>
+                <tbody id="holdings-table" class="font-mono text-lg">
+                    <!-- Rows injected here -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    $(document).on('statusUpdate', function(e, data) {
+        $('#pf-networth').text('$' + data.user.net_worth.toFixed(2));
+        $('#pf-usd').text('$' + data.user.balance_usd.toFixed(2));
+        $('#pf-usdt').text(data.user.balance_usdt.toFixed(2));
+        const totalDebt = data.user.loan + data.user.interest;
+        $('#pf-debt').text('$' + totalDebt.toFixed(2));
+
+        const tbody = $('#holdings-table');
+        tbody.empty();
+
+        data.assets.forEach(asset => {
+            if (asset.owned > 0) {
+                let valueUSD = asset.owned * asset.price;
+                if (asset.type === 'crypto') {
+                    valueUSD *= data.usdt_rate;
+                }
+
+                const row = `
+                    <tr class="border-b-2 border-black hover:bg-yellow-50">
+                        <td class="p-4 border-r-2 border-black font-bold">${asset.symbol}</td>
+                        <td class="p-4 border-r-2 border-black">${asset.owned.toFixed(4)}</td>
+                        <td class="p-4 border-r-2 border-black">${asset.price.toFixed(2)} ${asset.type === 'stock' ? 'USD' : 'USDT'}</td>
+                        <td class="p-4 text-green-700">$${valueUSD.toFixed(2)}</td>
+                    </tr>
+                `;
+                tbody.append(row);
+            }
+        });
+
+        if (tbody.children().length === 0) {
+            tbody.append('<tr><td colspan="4" class="p-8 text-center text-gray-500 italic">NO ASSETS OWNED</td></tr>');
+        }
+    });
+</script>
+{% endblock %}
